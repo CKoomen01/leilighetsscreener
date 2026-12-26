@@ -1,0 +1,21 @@
+{
+ "updated": "2026-12-26T11:07+00:00",
+ "count": 2782,
+ "lettings": 2359,
+ "withDetails": 2437,
+ "stale": false,
+ "areas": [
+  {
+   "id": "oslo",
+   "name": "Oslo"
+  },
+  {
+   "id": "stavanger",
+   "name": "Stavanger"
+  },
+  {
+   "id": "vestfold",
+   "name": "Vestfold"
+  }
+ ]
+}
