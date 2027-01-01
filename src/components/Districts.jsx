@@ -4,6 +4,7 @@ import { GRP, KOMMUNER, median, perSqm } from "../lib/logic.js";
 import { NO_FILTER } from "../lib/store.js";
 import { daysBetween, num, today } from "../lib/format.js";
 import { Choice, Photo } from "./ui.jsx";
+import Budget from "./Budget.jsx";
 import { photoFor } from "./Front.jsx";
 
 const COLS = [["name", "Bydel"], ["n", "Til salgs"], ["sqm", "kr/m²"], ["cheap", "Billige nå"], ["sold", "Solgt 90 dager"], ["days", "Dager til salg"]];
@@ -39,6 +40,7 @@ export default function Districts() {
           <tr key={r.key}><td><button type="button" className="lenke" onClick={() => show(r)}>{r.name}</button>{r.name !== KOMMUNER[r.kom] && <small className="dempet"> {KOMMUNER[r.kom]}</small>}</td><td className="h">{num(r.n)}</td>
             <td className="h soyle">{r.sqm && <i style={{ width: `${(r.sqm / max) * 46}%` }} />}<span>{num(r.sqm)}</span></td><td className="h">{num(r.cheap)}</td><td className="h">{num(r.sold)}</td><td className="h">{num(r.days)}</td></tr>))}</tbody></table></div>
       <p className="fotnote">Pris og dager til salg vises bare når minst fem boliger ligger bak tallet.</p>
+      <Budget grp={grp} />
     </div>
   );
 }

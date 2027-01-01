@@ -34,6 +34,12 @@ export const notesStore = createStore("bs.notater", {});
 export const salesStore = createStore("bs.salgspriser", {}); // { finnkode: { price, added } }
 export const chatStore = createStore("bs.chat", { msgs: [], contents: [] });
 
+export const votesStore = createStore("bs.stemmer", {}); // { finnkode: "ja" | "kanskje" | "nei" }
+export const sharedStore = createStore("bs.felles", { code: "", slot: "", name: "" });
+export const compareStore = createStore("bs.sammenlign", []);
+export const questionsStore = createStore("bs.sporsmal", {});
+export const budgetStore = createStore("bs.budsjett", 4500000);
+
 // Startfilteret: minst 50 m² og 1–2 soverom, alle boligtyper
 export const START_FILTER = { kom: [], sub: [], grp: [], bed: [1, 2], minSqm: 50, maxPrice: 0, level: "", mode: "", onlyNew: false, onlyCut: false, q: "", sort: "billigst" };
 export const NO_FILTER = { ...START_FILTER, bed: [], minSqm: 0 };

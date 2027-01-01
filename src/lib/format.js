@@ -10,3 +10,4 @@ export const dateY = s => (s ? new Date(`${s.slice(0, 10)}T00:00:00Z`).toLocaleD
 export const today = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Oslo" }).format(new Date());
 export const daysBetween = (a, b) => Math.round((Date.parse(b.slice(0, 10)) - Date.parse(a.slice(0, 10))) / 864e5);
 export const plural = (n, en, flere) => `${num(n)} ${n === 1 ? en : flere}`;
+export const addDays = (d, n) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);

@@ -96,3 +96,18 @@ npm test
 | `cache/` | Lokal kopi av grenen `data`: `state/` (logg og tilstand) og `public/` (siste datasett) |
 | `tests/` | Tester |
 | `docs/` | Spesifikasjon og notater |
+
+## Flere funksjoner
+
+- **Ukens:** ny utgave hver søndag, laget av dataene for de sju hele dagene før.
+- **Lagret:** egne svar (ja, kanskje, nei), visningsplan med kalenderfil, og sammenligning av så mange boliger du vil.
+- **På hver bolig:** forhandlingsrom, varsel når boligen er lagt ut på nytt, andre boliger i gaten og spørsmål til megler. Regelbaserte spørsmål vises alltid. KI-spørsmål bruker din egen Gemini-nøkkel.
+- **Bydeler og Utvikling:** hva et beløp gir i hver bydel, og beste tid å kjøpe.
+
+### Felles liste
+
+Koden ligger i `deling/` (Cloudflare Worker med KV). Innholdet krypteres i nettleseren, og nøkkelen finnes bare i invitasjonslenken. Funksjonen er skjult til adressen er satt i `src/config.js`.
+
+1. `npx wrangler kv namespace create LISTER`, og lim inn id-en i `deling/wrangler.toml`.
+2. `npx wrangler deploy` i `deling/`.
+3. Sett adressen i `src/config.js`.

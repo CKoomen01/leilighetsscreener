@@ -92,6 +92,27 @@ class Comparables(unittest.TestCase):
         self.assertEqual(homes[0]["level"]["n"], 2)
 
 
+class Relisted(unittest.TestCase):
+    def run_rule(self, **new):
+        old = home(1, addr="Gata 1, Stavanger", floor=2, bed=2, status="borte", seen="2026-10-10", pub="2026-09-01")
+        e = home(2, **{"addr": "Gata 1,  stavanger", "floor": 2, "bed": 2, "first": "2026-10-20", "prices": [["2026-10-20", 3_800_000]], **new})
+        return fd.relisted({"1": old, "2": e})
+
+    def test_same_home(self):
+        self.assertEqual(self.run_rule(), {"2": {"id": "1", "pub": "2026-09-01", "seen": "2026-10-10", "price": 4_000_000}})
+
+    def test_other_homes_in_the_building_do_not_count(self):
+        for diff in ({"floor": 3}, {"bed": 1}, {"sqm": 70}, {"first": "2026-10-10"}, {"new": True}, {"addr": "Gata 2, Stavanger"},
+                     {"prices": [["2026-10-20", 8_000_000]]}):
+            self.assertEqual(self.run_rule(**diff), {}, diff)
+
+    def test_address_without_number_and_sold_do_not_count(self):
+        a, b = home(1, addr="Stavanger", status="borte"), home(2, addr="Stavanger", first="2026-10-20")
+        self.assertEqual(fd.relisted({"1": a, "2": b}), {})
+        a, b = home(1, addr="Gata 1", status="solgt", soldDate="2026-10-10"), home(2, addr="Gata 1", first="2026-10-20")
+        self.assertEqual(fd.relisted({"1": a, "2": b}), {})
+
+
 class Trends(unittest.TestCase):
     DAYS = {"stavanger": ["2026-10-01", "2026-10-02", "2026-10-05", "2026-10-06"], "sandnes": ["2026-10-06"]}
 

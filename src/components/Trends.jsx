@@ -3,6 +3,7 @@ import { useApp } from "../lib/data.js";
 import { GRP, KOMMUNER, median, weekly } from "../lib/logic.js";
 import { date, dateY, num, pct } from "../lib/format.js";
 import { Choice } from "./ui.jsx";
+import Season from "./Season.jsx";
 import { TimeChart } from "./Charts.jsx";
 
 const COLOR = { stavanger: "var(--s1)", sandnes: "var(--s2)", sola: "var(--s3)", randaberg: "var(--s4)" };
@@ -72,7 +73,9 @@ export default function Trends() {
         <TimeChart title="Dager fra annonse til salg" note="Median per måned, brukte boliger. Vises når minst fem ble solgt." bars labels={months.map(([q]) => mName(q))} series={koms.map(k => ({ id: k, label: KOMMUNER[k], color: COLOR[k], values: months.map(([, v]) => (v[k]?.length >= 5 ? median(v[k]) : null)) }))} format={v => num(v)} />
       </div>
 
-      <header className="seksjon-topp"><h2>De lange linjene</h2></header>
+      <Season koms={koms} grp={grp} />
+
+      <header className="seksjon-topp seksjon"><h2>De lange linjene</h2></header>
       <div className="grafer">
         <TimeChart title={`Solgte ${{ ene: "eneboliger", smahus: "småhus" }[grp] || "blokkleiligheter"}, kr per m²`} note={`Gjennomsnitt per år for selveierboliger, SSB tabell 06035.${firstLast ? ` ${KOMMUNER[one]}: ${pct(firstLast)} fra ${years[0]} til ${years.at(-1)}.` : ""}`} labels={years} series={koms.map(k => ({ id: k, label: KOMMUNER[k], color: COLOR[k], values: years.map(y => perKom[k][y] ?? null) }))} format={compact} />
         <TimeChart title="Prisindeks for brukte boliger" note="Per kvartal, SSB tabell 07221." labels={quarters.map(q => q.slice(0, 4))} longLabels={quarters.map(q => q.replace("K", ", kvartal "))} series={IDX.map(([r, label, color]) => { const m = Object.fromEntries(idx[r] || []); return { id: r, label, color, values: quarters.map(q => m[q] ?? null) }; })} format={v => num(v)} />

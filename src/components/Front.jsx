@@ -3,6 +3,7 @@ import { useApp } from "../lib/data.js";
 import { KOMMUNER, applyFilters, lastCut, median, perSqm, saleOf } from "../lib/logic.js";
 import { NO_FILTER, START_FILTER } from "../lib/store.js";
 import { date, daysBetween, kr, mill, num, pct, pctAbs, plural, today } from "../lib/format.js";
+import { latestIssue } from "../lib/more.js";
 import { area } from "./Detail.jsx";
 import { HomeRow, Photo, bilder, facts } from "./ui.jsx";
 
@@ -62,6 +63,8 @@ export default function Front() {
             {cuts.length ? <ol className="rekker">{cuts.map((h, i) => { const c = lastCut(h); return <HomeRow key={h.id} h={h} no={i + 1} right={<><b>{pct(c.drop, 1)}</b><small>{mill(c.to)}</small></>} />; })}</ol> : <p className="tom">Ingen prisnedsettelser siste 30 dager.</p>}
           </div>
         </section>
+
+        <button type="button" className="ukeslenke" onClick={() => go("ukens")}><strong>Ukens utgave</strong><span>Funn, prisavslag og salg i uken frem til {date(latestIssue(now))} →</span></button>
 
         <section className="seksjon">
           <header className="seksjon-topp"><h2>Fire kommuner</h2><button type="button" className="lenke" onClick={() => go("bydeler")}>Sammenlign bydelene</button></header>

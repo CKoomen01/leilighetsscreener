@@ -3,6 +3,7 @@ import { useApp } from "../lib/data.js";
 import { GRP, KOMMUNER, MODES, finnUrl, inMode, parseSale, perSqm, saleOf } from "../lib/logic.js";
 import { date, dateY, daysBetween, kr, mill, num, pct, plural, today } from "../lib/format.js";
 import { Dialog, Ext, HomeImg, Level, SaveButton, facts } from "./ui.jsx";
+import { Bargain, Questions, Relist, Street, Viewings, Vote } from "./Extras.jsx";
 import { PriceStrip, TimeChart } from "./Charts.jsx";
 
 // Finn har bydeler bare for Stavanger. Ellers brukes avstand (se scripts/fetch_data.py)
@@ -59,7 +60,8 @@ function Peers({ h }) {
 }
 
 export default function Detail({ h }) {
-  const { close, notes, setNotes } = useApp();
+  const { close, notes, setNotes, compare, setCompare, go } = useApp();
+  const inCompare = compare.includes(h.id);
   const [copied, setCopied] = useState(false);
   const chart = useMemo(() => {
     const p = h.prices || [];
@@ -87,7 +89,12 @@ export default function Detail({ h }) {
         <p className="ingress">{facts(h)}</p>
         <p className="detalj-pris"><strong>{kr(h.total)}</strong>{h.status === "solgt" ? <span className="nivaa solgt">Solgt {dateY(h.soldDate)}</span> : h.status ? <span className="nivaa ukjent">Annonsen er avsluttet</span> : <Level level={h.level} />}</p>
         {h.level?.med && <p>Medianen for {plural(h.level.n, "sammenlignbar bolig", "sammenlignbare boliger")} {area(h)} er {sqmFmt(h.level.med)}. Denne koster {sqmFmt(perSqm(h))}.</p>}
-        <div className="knapper"><Ext h={h} /><SaveButton id={h.id} text /></div>
+        <div className="knapper"><Ext h={h} /><SaveButton id={h.id} text />
+          <button type="button" className="knapp lys" aria-pressed={inCompare} onClick={() => setCompare(c => (inCompare ? c.filter(x => x !== h.id) : [...c, h.id]))}>{inCompare ? "Fjern fra sammenligning" : "Sammenlign"}</button>
+          {inCompare && compare.length > 1 && <button type="button" className="lenke" onClick={() => go("sammenlign")}>Se {compare.length} side om side</button>}</div>
+        <Vote id={h.id} />
+        <Viewings h={h} />
+        <Relist h={h} />
       </div>
 
       {h.status === "solgt" && (
@@ -100,11 +107,13 @@ export default function Detail({ h }) {
 
       <section><h3>{h.status ? "Lignende boliger" : "Mot lignende boliger i nærheten"}</h3><Peers h={h} /></section>
 
+      <Bargain h={h} />
+
       <section><h3>Prishistorikk</h3>
         {chart && (h.prices.length > 1
           ? <TimeChart title="Prisantydning" step labels={chart.labels.map(date)} longLabels={chart.labels.map(dateY)} series={[{ id: "p", label: "Prisantydning", color: "var(--s1)", values: chart.vals }]} format={(v, ax) => (ax ? (v / 1e6).toLocaleString("nb-NO", { maximumFractionDigits: 2 }) : mill(v))} height={190} />
           : <p>Prisantydningen har vært {kr(h.prices[0][1])} siden vi så boligen første gang {dateY(h.first)}.</p>)}
-        {days != null && days >= 0 && <p>Lagt ut {dateY(h.pub)}. {h.soldDate ? "" : `${plural(days, "dag", "dager")} på markedet.`}{h.viewing ? ` Visning ${/^\d{4}-/.test(h.viewing) ? dateY(h.viewing) : h.viewing}.` : ""}</p>}
+        {days != null && days >= 0 && <p>Lagt ut {dateY(h.pub)}. {h.soldDate ? "" : `${plural(days, "dag", "dager")} på markedet.`}</p>}
       </section>
 
       <section><h3>Fakta</h3>
@@ -113,6 +122,9 @@ export default function Detail({ h }) {
         {words.length > 0 && <p className="fotnote">Ord i annonsen som ligger til grunn: {words.join(", ")}.</p>}
         {h.fac?.length > 0 && <p className="fotnote">{h.fac.join(", ")}</p>}
       </section>
+
+      <Street h={h} />
+      {!h.status && <Questions key={h.id} h={h} />}
 
       <section><h3><label htmlFor="notat">Notat</label></h3><textarea id="notat" rows="3" value={notes[h.id] || ""} placeholder="Støy, utsikt, spørsmål til megler …" onChange={e => setNotes(s => ({ ...s, [h.id]: e.target.value }))} /><p className="fotnote">Lagres bare i denne nettleseren.</p></section>
     </Dialog>

@@ -21,6 +21,8 @@ Datoer er `YYYY-MM-DD` i norsk tid. Ukjent felt utelates eller er `null`.
 - `kom`: `stavanger|sandnes|sola|randaberg`. `sub`: Finns bydel, ellers kommunenavnet. `grp`: `leil|smahus|ene`. `reno`: `ingen|lett|middels|total`.
 - `total` = prisantydning + fellesgjeld + omkostninger. kr/m² regnes av `total / sqm`.
 - `pub` = første publisering (første PLAY i annonsens historikk når den finnes).
+- `viewings`: alle kommende visninger (ISO, UTC). Finn oppgir bare starttid.
+- `relist`: `{id, pub, seen, price}` for forrige annonse når boligen er lagt ut på nytt. Regelen er streng, se `relisted()`.
 - `level`: `{lvl: "billig"|"normal"|"dyr"|null, med, diff, n, ids[]}`. `med` = median kr/m² for de sammenlignbare, `diff` = boligens avvik (−0.12 = 12 % under), `ids` = opptil 30 nærmeste i areal.
 
 `sold.json` (annonser som er avsluttet), samme faktafelt som over, pluss

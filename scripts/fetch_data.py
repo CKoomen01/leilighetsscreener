@@ -464,6 +464,7 @@ def home_row(e: dict, now_iso: str) -> dict:
     coming = [v for v in e.get("viewings") or [] if v >= now_iso]
     if coming:
         out["viewing"] = min(coming)
+        out["viewings"] = sorted(set(coming))
     return out
 
 
@@ -473,6 +474,31 @@ def sold_row(e: dict) -> dict:
     out.update(status=e["status"], soldDate=when, seen=e["seen"],
                days=max(0, days_between(e["pub"], when)) if when and e.get("pub") else None,
                firstPrice=e["prices"][0][1], lastPrice=e["prices"][-1][1], sale=e.get("sale"))
+    return out
+
+
+def relisted(state: dict) -> dict:
+    """Brukte boliger som er lagt ut på nytt: {ny id: {id, pub, seen, price}} for forrige annonse.
+
+    Strengt med vilje, fordi flere like leiligheter kan ha samme adresse: samme adresse med husnummer, type,
+    areal, soverom og etasje, pris innenfor 20 %, og forrige annonse borte før den nye kom. Solgte teller ikke."""
+    groups: dict = {}
+    for e in state.values():
+        addr = re.sub(r"\s+", " ", e.get("addr") or "").strip().lower()
+        if not e.get("new") and re.search(r"\d", addr.split(",")[0]):
+            groups.setdefault((e["kom"], addr, e["type"], round(e["sqm"])), []).append(e)
+    out = {}
+    for items in groups.values():
+        items.sort(key=lambda e: (e["first"], e["id"]))
+        for i, e in enumerate(items):
+            for old in reversed(items[:i]):
+                same = all(old.get(k) is None or e.get(k) is None or old[k] == e[k] for k in ("floor", "bed"))
+                ratio = e["prices"][0][1] / old["prices"][-1][1]
+                if same and old["status"] in ("borte", "ukjent") and old["seen"] < e["first"] and 0.8 <= ratio <= 1.25:
+                    prev = out.get(old["id"])
+                    out[e["id"]] = {"id": old["id"], "pub": (prev or {}).get("pub") or old.get("pub") or old["first"],
+                                    "seen": old["seen"], "price": old["prices"][-1][1]}
+                    break
     return out
 
 
@@ -577,7 +603,8 @@ def write_outputs(out: Path, state: dict, days: dict, market: dict, failed: list
     year_ago = add_days(today, -365)
     pool = active + [e for e in sold if e["soldDate"] >= year_ago]
     now_iso = now.isoformat(timespec="seconds").replace("+00:00", "Z")
-    homes = [{**home_row(e, now_iso), "level": level(e, pool)} for e in active]
+    again = relisted(state)
+    homes = [{**home_row(e, now_iso), "level": level(e, pool), **({"relist": again[e["id"]]} if e["id"] in again else {})} for e in active]
     ended = sorted((e for e in state.values() if e["status"] in ("solgt", "borte")),
                    key=lambda e: (e.get("soldDate") or e["seen"], e["id"]), reverse=True)
 
