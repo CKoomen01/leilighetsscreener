@@ -8,6 +8,7 @@ import { HomeRow, Photo, bilder, facts } from "./ui.jsx";
 
 // Finn-bydel → bilde. Uten treff brukes et av forsidebildene.
 const SUB_PHOTO = [[/hillevåg|åsen/i, "hillevag"], [/stavanger øst/i, "stavanger-ost"], [/storhaug/i, "storhaug"], [/hinna/i, "hinna"], [/hundvåg/i, "hundvag"], [/madla|hafrsfjord/i, "madla"], [/sentrum\/vestre/i, "sentrum"], [/tasta/i, "tasta"], [/eiganes/i, "eiganes"], [/våland/i, "vaaland"], [/ullandhaug/i, "ullandhaug"], [/gausel/i, "gausel"], [/rennesøy/i, "rennesoy"], [/finnøy/i, "finnoy"], [/sandnes sentrum|sentrum.*trones/i, "sandnes-sentrum"], [/riska/i, "riska"], [/ganddal/i, "ganddal"], [/lura/i, "lura"], [/hana/i, "hana"], [/figgjo/i, "figgjo"]];
+const HERO = { stavanger: ["forside1", "forside2", "forside3"], sandnes: ["forside5"], sola: ["forside4"], randaberg: ["forside6"] };
 export const photoFor = h => {
   const hit = SUB_PHOTO.find(([re]) => re.test(h.sub || ""));
   return hit && bilder[hit[1]] ? hit[1] : null;
@@ -24,7 +25,8 @@ export default function Front() {
   const fresh = pool.filter(h => h.pub && daysBetween(h.pub, now) <= 7);
   const sold30 = (sold || []).filter(h => h.status === "solgt" && h.soldDate && daysBetween(h.soldDate, now) <= 30);
   const recent = [...(sold || [])].filter(h => h.status === "solgt" && h.sqm >= 50 && [1, 2].includes(h.bed)).sort((a, b) => (a.soldDate < b.soldDate ? 1 : -1)).slice(0, 6);
-  const heroes = Object.keys(bilder).filter(k => k.startsWith("forside"));
+  // Bildet skal vise kommunen boligen ligger i
+  const heroes = HERO[lead?.kom || "stavanger"].filter(k => bilder[k]);
   const hero = (lead && photoFor(lead)) || heroes[new Date().getDate() % heroes.length];
   const show = f => { setFilters({ ...START_FILTER, ...f }); go("boliger"); };
 

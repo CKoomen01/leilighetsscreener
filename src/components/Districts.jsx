@@ -26,13 +26,14 @@ export default function Districts() {
   const list = [...rows].sort((a, b) => (k === "name" ? a.name.localeCompare(b.name, "nb") * dir : a[k] == null ? 1 : b[k] == null ? -1 : (a[k] - b[k]) * dir));
   const max = Math.max(1, ...rows.map(r => r.sqm || 0));
   const show = r => { setFilters({ ...NO_FILTER, kom: [r.kom], sub: [r.key], grp: grp ? [grp] : [] }); go("boliger"); };
-  const pictured = list.filter(r => r.n && photoFor(r)).filter((r, i, a) => a.findIndex(x => photoFor(x) === photoFor(r)) === i).slice(0, 6);
+  const pictured = list.filter(r => r.n && photoFor(r)).filter((r, i, a) => a.findIndex(x => photoFor(x) === photoFor(r)) === i);
+  pictured.length = Math.min(6, pictured.length - (pictured.length % 3)); // bare hele rader
   return (
     <div className="side">
       <h1 className="tittel">Bydelene</h1>
       <p className="ingress">Median pris per m² for brukte boliger som ligger ute nå, regnet av totalprisen.</p>
       <Choice label="Type" options={Object.entries(GRP)} all="Alle" value={grp} onChange={setGrp} />
-      {pictured.length > 2 && <div className="steder tre">{pictured.map(r => <button type="button" className="sted" key={r.key} onClick={() => show(r)}><Photo id={photoFor(r)} credit={false} /><span><strong>{r.name}</strong><small>{num(r.n)} til salgs{r.sqm ? ` · ${num(r.sqm)} kr/m²` : ""}</small></span></button>)}</div>}
+      {pictured.length > 2 && <div className="steder tre">{pictured.map(r => <button type="button" className="sted" key={r.key} onClick={() => show(r)}><Photo id={photoFor(r)} credit={false} /><span><strong>{r.name.replaceAll("/", "/\u200b")}</strong><small>{num(r.n)} til salgs{r.sqm ? ` · ${num(r.sqm)} kr/m²` : ""}</small></span></button>)}</div>}
       <div className="rulle"><table className="tabell"><thead><tr>{COLS.map(([c, t]) => <th key={c} className={c === "name" ? "" : "h"} aria-sort={k === c ? (dir > 0 ? "ascending" : "descending") : undefined}><button type="button" onClick={() => setSort([c, k === c ? -dir : 1])}>{t}{k === c ? (dir > 0 ? " ↑" : " ↓") : ""}</button></th>)}</tr></thead>
         <tbody>{list.map(r => (
           <tr key={r.key}><td><button type="button" className="lenke" onClick={() => show(r)}>{r.name}</button>{r.name !== KOMMUNER[r.kom] && <small className="dempet"> {KOMMUNER[r.kom]}</small>}</td><td className="h">{num(r.n)}</td>
