@@ -1,127 +1,87 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Building2, Heart, LineChart, List, Map as MapIcon } from "lucide-react";
-import { AppContext, applyFilters, loadData } from "./lib/data.js";
-import { analyze, currentRate } from "./lib/analysis.js";
-import {
-  assumptionsStore, favoritesStore, filtersStore, modesStore, notesStore, settingsStore, useStore,
-} from "./lib/store.js";
-import Header from "./components/Header.jsx";
-import ModeBar from "./components/ModeBar.jsx";
-import FilterBar from "./components/FilterBar.jsx";
-import ListView from "./components/ListView.jsx";
-import MapView from "./components/MapView.jsx";
-import MarketView from "./components/MarketView.jsx";
-import ListingDrawer from "./components/ListingDrawer.jsx";
-import ChatPanel from "./components/ChatPanel.jsx";
-import SettingsModal from "./components/SettingsModal.jsx";
-import IntroModal from "./components/IntroModal.jsx";
-import BriefCard from "./components/BriefCard.jsx";
-import { Empty, Spinner } from "./components/ui.jsx";
+import { AppCtx, useData } from "./lib/data.js";
+import { filtersStore, notesStore, salesStore, savedStore, settingsStore, useStore } from "./lib/store.js";
+import { date, dateY, num } from "./lib/format.js";
+import { bilder } from "./components/ui.jsx";
+import Front from "./components/Front.jsx";
+import Homes from "./components/Homes.jsx";
+import Districts from "./components/Districts.jsx";
+import Trends from "./components/Trends.jsx";
+import Sold from "./components/Sold.jsx";
+import Saved from "./components/Saved.jsx";
+import Detail from "./components/Detail.jsx";
+import Chat from "./components/Chat.jsx";
+import Settings from "./components/Settings.jsx";
 
-const VIEWS = [
-  ["liste", "Liste", List],
-  ["kart", "Kart", MapIcon],
-  ["favoritter", "Favoritter", Heart],
-  ["marked", "Marked", LineChart],
-];
+const TABS = [["forside", "Forside"], ["boliger", "Boliger"], ["kart", "Kart"], ["bydeler", "Bydeler"], ["utvikling", "Utvikling"], ["solgt", "Solgt"], ["lagret", "Lagret"]];
+const VIEW = { forside: Front, boliger: Homes, kart: Homes, bydeler: Districts, utvikling: Trends, solgt: Sold, lagret: Saved };
+
+// Adressen er #fane eller #fane/finnkode, så tilbakeknappen og bokmerker virker
+const readHash = () => {
+  const [t, id] = window.location.hash.slice(1).split("/");
+  return { tab: TABS.some(([x]) => x === t) ? t : "forside", id: id || null };
+};
 
 export default function App() {
-  const [data, setData] = useState(null);
-  const [settings, setSettings] = useStore(settingsStore);
-  const [assumptions, setAssumptions] = useStore(assumptionsStore);
-  const [modes, setModes] = useStore(modesStore);
+  const d = useData();
+  const [{ tab, id }, setRoute] = useState(readHash);
   const [filters, setFilters] = useStore(filtersStore);
-  const [favorites, setFavorites] = useStore(favoritesStore);
+  const [saved, setSaved] = useStore(savedStore);
   const [notes, setNotes] = useStore(notesStore);
-  const [view, setView] = useState("liste");
-  const [openId, setOpenId] = useState(null);
-  const [chatOpen, setChatOpen] = useState(false);
+  const [sales, setSales] = useStore(salesStore);
+  const [settings, setSettings] = useStore(settingsStore);
+  const [chat, setChat] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [introOpen, setIntroOpen] = useState(!settings.seenIntro);
+  const [sysDark, setSysDark] = useState(() => matchMedia("(prefers-color-scheme: dark)").matches);
 
-  useEffect(() => { loadData().then(setData); }, []);
-
-  // Tema
   useEffect(() => {
-    const apply = () => {
-      const t = settings.theme;
-      const dark = t === "dark" || (t === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
-      document.documentElement.classList.toggle("dark", dark);
-    };
-    apply();
-    const mq = matchMedia("(prefers-color-scheme: dark)");
-    mq.addEventListener("change", apply);
-    return () => mq.removeEventListener("change", apply);
-  }, [settings.theme]);
+    const on = () => setRoute(readHash());
+    window.addEventListener("hashchange", on);
+    const mq = matchMedia("(prefers-color-scheme: dark)"), dark = e => setSysDark(e.matches);
+    mq.addEventListener("change", dark);
+    return () => { window.removeEventListener("hashchange", on); mq.removeEventListener("change", dark); };
+  }, []);
+  const theme = settings.theme === "system" ? (sysDark ? "dark" : "light") : settings.theme;
+  useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
 
-  const listings = data?.listings || [];
-  const market = data?.market || {};
-  const meta = data?.meta || {};
-  const rate = currentRate(market, assumptions);
-  const activeModes = modes.length ? modes : ["innflytting"];
+  useEffect(() => { window.scrollTo(0, 0); }, [tab]);
 
-  // Analyse av alle boliger (rask: noen tusen boliger tar noen få millisekunder)
-  const A = useMemo(() => {
-    const out = {};
-    for (const l of listings) out[l.id] = analyze(l, activeModes, assumptions, rate, notes[l.id]);
-    return out;
-  }, [listings, activeModes.join(","), assumptions, rate, notes]); // eslint-disable-line react-hooks/exhaustive-deps
+  const go = useCallback(t => { window.location.hash = t; }, []);
+  const open = useCallback(h => { window.location.hash = `${readHash().tab}/${h}`; }, []);
+  const close = useCallback(() => { window.location.hash = readHash().tab; }, []);
+  const toggleSaved = useCallback(x => setSaved(l => (l.includes(x) ? l.filter(y => y !== x) : [x, ...l])), [setSaved]);
+  const byId = useMemo(() => new Map([...(d.sold || []), ...(d.homes || [])].map(h => [h.id, h])), [d.homes, d.sold]);
 
-  const filtered = useMemo(() => applyFilters(listings, A, filters, favorites), [listings, A, filters, favorites]);
-  const favList = useMemo(() => applyFilters(listings, A, { ...filters, areas: [], subs: [], types: [], q: "", verdict: "alle", maxPrice: 0, minPrice: 0, minSqm: 0, maxSqm: 0, minBed: 0, own: "alle", onlyNew: false, onlyDrop: false, onlyRental: false, onlyReno: false }, favorites, true), [listings, A, filters, favorites]);
+  const ctx = { ...d, tab, filters, setFilters, saved, toggleSaved, notes, setNotes, sales, setSales, byId, go, open, close, theme, setSettingsOpen };
+  const ref = useRef(ctx);
+  ref.current = ctx;
+  ctx.getCtx = useCallback(() => ref.current, []);
 
-  const openListing = useCallback(id => setOpenId(id), []);
-  const ctx = {
-    listings, market, meta, brief: data?.brief, A, filtered, rate,
-    modes: activeModes, setModes, filters, setFilters, assumptions, setAssumptions,
-    favorites, setFavorites, notes, setNotes, settings, setSettings,
-    openListing, setView, openSettings: () => setSettingsOpen(true), openChat: () => setChatOpen(true),
-  };
-  const ctxRef = useRef(ctx);
-  ctxRef.current = ctx;
-  ctx.getCtx = () => ctxRef.current;
-
-  const open = openId ? listings.find(l => l.id === openId) : null;
-
+  const View = VIEW[tab];
+  const home = id && byId.get(id);
+  const front = tab === "forside" && d.homes;
   return (
-    <AppContext.Provider value={ctx}>
-      <div className="min-h-screen">
-        <Header onSettings={() => setSettingsOpen(true)} onChat={() => setChatOpen(o => !o)} onHelp={() => setIntroOpen(true)} />
-        <main className={`mx-auto max-w-[1400px] space-y-4 px-4 pb-16 pt-4 transition-[padding] ${chatOpen ? "lg:pr-[440px]" : ""}`}>
-          {!data ? (
-            <div className="flex items-center justify-center gap-2 py-24 text-ink2"><Spinner /> Laster boliger …</div>
-          ) : !listings.length ? (
-            <Empty icon={Building2} title="Ingen data ennå">
-              Dataene hentes automatisk av GitHub hver morgen og ettermiddag. Første innhenting tar litt tid – sjekk igjen om en stund.
-            </Empty>
-          ) : (
-            <>
-              <ModeBar />
-              <BriefCard />
-              <nav className="flex items-center gap-1 overflow-x-auto no-scrollbar" aria-label="Visning">
-                {VIEWS.map(([id, label, Icon]) => (
-                  <button key={id} onClick={() => setView(id)} aria-pressed={view === id}
-                    className={`btn shrink-0 ${view === id ? "bg-ink text-surface" : "text-ink2 hover:bg-ink/5"}`}>
-                    <Icon className="h-4 w-4" aria-hidden />{label}
-                    {id === "favoritter" && favorites.length > 0 && <span className="num rounded-full bg-accent px-1.5 text-[10px] text-white">{favorites.length}</span>}
-                  </button>
-                ))}
-              </nav>
-              {(view === "liste" || view === "kart") && <FilterBar count={filtered.length} />}
-              {view === "liste" && <ListView items={filtered} />}
-              {view === "kart" && <MapView items={filtered} />}
-              {view === "favoritter" && (favList.length ? <ListView items={favList} /> : (
-                <Empty icon={Heart} title="Ingen favoritter ennå">Trykk på hjertet på en bolig for å lagre den her. Favorittene lagres i denne nettleseren.</Empty>
-              ))}
-              {view === "marked" && <MarketView />}
-            </>
-          )}
-        </main>
-        {open && <ListingDrawer l={open} onClose={() => setOpenId(null)} />}
-        {chatOpen && <ChatPanel onClose={() => setChatOpen(false)} />}
-        {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} />}
-        {introOpen && <IntroModal onClose={() => { setIntroOpen(false); setSettings(s => ({ ...s, seenIntro: true })); }} />}
-      </div>
-    </AppContext.Provider>
+    <AppCtx.Provider value={ctx}>
+      <a className="hopp" href="#innhold" onClick={e => { e.preventDefault(); document.getElementById("innhold").focus(); }}>Hopp til innholdet</a>
+      <header className={`topp ${front ? "over-bilde" : ""}`}>
+        <a className="ordmerke" href="#forside">Boligscreener <span>Nord-Jæren</span></a>
+        <nav aria-label="Faner">{TABS.map(([t, n]) => <a key={t} href={`#${t}`} aria-current={tab === t ? "page" : undefined}>{n}{t === "lagret" && saved.length > 0 && <sup>{saved.length}</sup>}</a>)}</nav>
+        <div className="topp-valg"><button type="button" onClick={() => setChat(c => !c)} aria-expanded={chat}>Spør</button><button type="button" aria-label={theme === "dark" ? "Bytt til lyst" : "Bytt til mørkt"} onClick={() => setSettings(s => ({ ...s, theme: theme === "dark" ? "light" : "dark" }))}>{theme === "dark" ? "Lyst" : "Mørkt"}</button></div>
+      </header>
+      <main id="innhold" tabIndex={-1}>
+        {d.error ? <div className="side"><h1 className="tittel">Fikk ikke hentet boligene</h1><p>{d.error}. Prøv å laste siden på nytt.</p></div>
+          : !d.homes ? <div className="side"><p className="tom" role="status">Henter boligene …</p></div>
+          : <View key={tab === "kart" ? "boliger" : tab} map={tab === "kart"} />}
+      </main>
+      <footer className="bunn">
+        <p>{d.meta && <>Oppdatert {dateY(d.meta.updated)}. {num(d.homes?.length)} boliger til salgs, {num(d.sold?.filter(h => h.status === "solgt").length)} solgte i loggen.{d.meta.stale && ` Siste innhenting feilet, tallene er fra ${date(d.meta.lastOk)}.`}</>}</p>
+        <p>Prisene er prisantydninger fra Finn, ikke takst eller salgspris. Statistikk fra SSB. Kart fra OpenStreetMap. Les tilstandsrapport og salgsoppgave før dere byr.</p>
+        <details><summary>Bilder</summary><ul>{Object.entries(bilder).map(([k, b]) => <li key={k}><a href={b.page} target="_blank" rel="noreferrer">{b.alt}</a>, {b.credit}, {b.license}</li>)}</ul></details>
+        <button type="button" className="lenke" onClick={() => setSettingsOpen(true)}>Innstillinger</button>
+      </footer>
+      {home && <Detail key={home.id} h={home} />}
+      {chat && <Chat onClose={() => setChat(false)} />}
+      {settingsOpen && <Settings onClose={() => setSettingsOpen(false)} />}
+    </AppCtx.Provider>
   );
 }

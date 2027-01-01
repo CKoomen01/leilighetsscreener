@@ -60,7 +60,7 @@ function candidateModels() {
 
 function apiKey() {
   const { apiKey } = settingsStore.get();
-  if (!apiKey) throw new ApiError("Legg inn Gemini API-nøkkelen under Innstillinger (tannhjulet øverst) først.");
+  if (!apiKey) throw new ApiError("Legg inn Gemini-nøkkelen under Innstillinger først.");
   return apiKey;
 }
 

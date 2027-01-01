@@ -40,25 +40,7 @@ def _table(d: dict) -> list[dict]:
     return rows
 
 
-def rent_by_zone(zones: list[str]) -> dict:
-    """Leiemarkedsundersøkelsen (09895): gj.snittlig månedsleie og årlig leie per m² per prissone og antall rom."""
-    d = _post("09895", [
-        _sel("Soner2", zones),
-        _sel("AntRom", ["1", "2", "3", "4", "5+"]),
-        _sel("ContentsCode", ["Husleie", "Husleiear"]),
-        {"code": "Tid", "selection": {"filter": "top", "values": ["1"]}},
-    ])
-    out: dict = {}
-    year = None
-    for r in _table(d):
-        year = r["Tid"]
-        z = out.setdefault(r["Soner2"], {})
-        rooms = z.setdefault(r["AntRom"], {})
-        rooms["monthly" if r["ContentsCode"] == "Husleie" else "perSqmYear"] = r["value"]
-    return {"year": year, "zones": out}
-
-
-def price_index(regions: list[str], since: str = "2010K1") -> dict:
+def price_index(regions: list[str], since: str = "1992K1") -> dict:
     """Prisindeks for brukte boliger (07221), alle boligtyper, kvartalsvis."""
     d = _post("07221", [
         _sel("Region", regions),
@@ -68,23 +50,27 @@ def price_index(regions: list[str], since: str = "2010K1") -> dict:
     ])
     out: dict = {}
     for r in _table(d):
-        if r["Tid"] >= since and r["value"] is not None:
+        if r["Tid"] >= since and r["value"]:  # SSB fører 0 der serien ikke finnes
             out.setdefault(r["Region"], []).append([r["Tid"], r["value"]])
     return out
 
 
+# Sandnes fikk nytt nummer i 2020, da Forsand ble lagt til. Eldre år hentes fra det gamle nummeret.
+OLD_NUMBER = {"1102": "1108"}
+
+
 def sqm_price_by_municipality(kommuner: list[str]) -> dict:
-    """Gjennomsnittlig kvadratmeterpris for selveierboliger (06035), siste 10 år."""
+    """Gjennomsnittlig kvadratmeterpris for selveierboliger (06035), hele serien fra 2002."""
     d = _post("06035", [
-        _sel("Region", kommuner),
+        _sel("Region", kommuner + [o for o, n in OLD_NUMBER.items() if n in kommuner]),
         _sel("Boligtype", ["01", "02", "03"]),
         _sel("ContentsCode", "KvPris"),
-        {"code": "Tid", "selection": {"filter": "top", "values": ["10"]}},
+        {"code": "Tid", "selection": {"filter": "all", "values": ["*"]}},
     ])
     out: dict = {}
     for r in _table(d):
-        if r["value"] is not None:
-            out.setdefault(r["Region"], {}).setdefault(r["Boligtype"], []).append([r["Tid"], r["value"]])
+        if r["value"]:
+            out.setdefault(OLD_NUMBER.get(r["Region"], r["Region"]), {}).setdefault(r["Boligtype"], []).append([r["Tid"], r["value"]])
     for k in out.values():
         for v in k.values():
             v.sort()

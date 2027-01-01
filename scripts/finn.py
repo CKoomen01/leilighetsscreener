@@ -1,8 +1,10 @@
-"""Henter boligannonser fra Finn.no.
+"""Henter boligannonser fra Finn.no, skånsomt.
 
-Finn har ingen gratis offisiell API. Sidene inneholder data i React Router sitt
-«turbo-stream»-format, som vi dekoder her. Kun til privat bruk: forespørslene er
-få, går med pauser imellom og kjøres maks to ganger i døgnet.
+Bare to sidetyper brukes: søkesiden og annonsesiden for boliger til salgs. Kallene går
+ett og ett med minst 1,2 s pause. Svarer Finn 403 eller 429, stopper all henting for
+resten av kjøringen. Sperren blir aldri forsøkt omgått.
+
+Sidene inneholder data i React Router sitt «turbo-stream»-format, som dekodes her.
 """
 from __future__ import annotations
 
@@ -10,50 +12,89 @@ import json
 import random
 import re
 import time
+from urllib.parse import urljoin, urlsplit
 
 import requests
 
 BASE = "https://www.finn.no"
+SEARCH_PATH = "/realestate/homes/search.html"
+AD_PATH = "/realestate/homes/ad.html"
+ALLOWED_PATHS = (SEARCH_PATH, AD_PATH)
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36",
     "Accept": "text/html,application/xhtml+xml",
     "Accept-Language": "nb-NO,nb;q=0.9,no;q=0.8,en;q=0.5",
 }
+MIN_DELAY = 1.2  # sekunder mellom forespørsler, kan ikke settes lavere
 MAX_PAGE = 50  # Finn viser maks 50 sider à 50 annonser per søk
 
 _session = requests.Session()
 _session.headers.update(HEADERS)
 _STREAM_RE = re.compile(r'streamController\.enqueue\(("(?:[^"\\]|\\.)*")\)', re.S)
+_state = {"last": 0.0, "blocked": None, "requests": 0}
 
 
 class Blocked(Exception):
-    pass
+    """Finn svarte 403/429. Ingen flere forespørsler i denne kjøringen."""
 
 
-def polite_sleep(base: float) -> None:
-    time.sleep(base + random.uniform(0, base * 0.6))
+class FetchError(Exception):
+    """Siden kunne ikke hentes eller tolkes (nettfeil, 5xx, uventet innhold)."""
 
 
-def get_html(url: str, retries: int = 3) -> str:
+def request_count() -> int:
+    return _state["requests"]
+
+
+def _wait(delay: float) -> None:
+    pause = max(delay, MIN_DELAY)
+    pause += random.uniform(0, pause * 0.6)
+    left = _state["last"] + pause - time.monotonic()
+    if left > 0:
+        time.sleep(left)
+
+
+def _get(url: str, delay: float):
+    if _state["blocked"]:
+        raise Blocked(_state["blocked"])
+    if urlsplit(url).path not in ALLOWED_PATHS:
+        raise ValueError(f"Ikke en tillatt side: {url}")
+    _wait(delay)
+    try:
+        r = _session.get(url, timeout=30, allow_redirects=False)
+    finally:
+        _state["last"] = time.monotonic()
+        _state["requests"] += 1
+    if r.status_code in (403, 429):
+        _state["blocked"] = f"HTTP {r.status_code}"
+        raise Blocked(_state["blocked"])
+    return r
+
+
+def get_html(url: str, delay: float = MIN_DELAY, retries: int = 3) -> str | None:
+    """HTML for siden, None når siden ikke finnes (404/410 eller flyttet til en annen sidetype)."""
+    err = ""
     for attempt in range(retries):
+        if attempt:
+            time.sleep(10 * attempt)
         try:
-            r = _session.get(url, timeout=30)
-        except requests.RequestException:
-            time.sleep(5 * (attempt + 1))
+            r = _get(url, delay)
+            if r.is_redirect:
+                target = urljoin(url, r.headers.get("location") or "")
+                parts = urlsplit(target)
+                if parts.netloc != urlsplit(BASE).netloc or parts.path not in ALLOWED_PATHS:
+                    return None  # f.eks. prosjektsider: dem henter vi ikke
+                r = _get(target, delay)
+        except requests.RequestException as e:
+            err = type(e).__name__
             continue
         if r.status_code == 200:
             r.encoding = "utf-8"
             return r.text
-        if r.status_code in (403, 429):
-            # Finn/DataDome vil at vi tar det med ro
-            if attempt == retries - 1:
-                raise Blocked(f"{r.status_code} for {url}")
-            time.sleep(30 * (attempt + 1))
-            continue
-        if r.status_code == 404:
-            return ""
-        time.sleep(5 * (attempt + 1))
-    return ""
+        if r.status_code in (404, 410):
+            return None
+        err = f"HTTP {r.status_code}"
+    raise FetchError(err or "ukjent feil")
 
 
 def decode_stream(html: str):
@@ -91,76 +132,59 @@ def decode_stream(html: str):
     return dec(0)
 
 
-def _search_results(root) -> dict | None:
+def search_page(location: str, page: int, delay: float = MIN_DELAY) -> dict:
+    """Én side med boliger til salgs. Finns egen standardrekkefølge (nyeste først)."""
+    html = get_html(f"{BASE}{SEARCH_PATH}?location={location}&page={page}", delay)
     try:
-        return root["loaderData"]["routes/realestate/search/search"]["results"]
-    except (KeyError, TypeError):
-        return None
-
-
-def search_page(kind: str, location: str, page: int) -> dict | None:
-    """kind = 'homes' (til salgs) eller 'lettings' (til leie)."""
-    url = f"{BASE}/realestate/{kind}/search.html?location={location}&page={page}&sort=PUBLISHED_DESC"
-    html = get_html(url)
-    if not html:
-        return None
-    return _search_results(decode_stream(html))
+        res = decode_stream(html or "")["loaderData"]["routes/realestate/search/search"]["results"]
+        res["metadata"]["paging"]
+    except (KeyError, TypeError, IndexError, ValueError) as e:
+        raise FetchError("uventet innhold på søkesiden") from e
+    return res
 
 
 def sub_locations(results: dict, location: str) -> list[tuple[str, str, int]]:
-    """Underområder (bydeler/kommuner) for et område, fra filtertreet i søkeresultatet."""
+    """Underområder (bydeler) for et område, fra filtertreet i søkeresultatet."""
+    def walk(items):
+        for it in items or []:
+            if it.get("value") == location:
+                return [(c["value"], c["display_name"].strip(), c.get("hits") or 0) for c in it.get("filter_items") or []]
+            found = walk(it.get("filter_items"))
+            if found:
+                return found
+        return None
+
     for f in results.get("filters") or []:
-        if f.get("name") != "location":
-            continue
-
-        def walk(items):
-            for it in items or []:
-                if it.get("value") == location:
-                    return [(c["value"], c["display_name"], c.get("hits") or 0) for c in it.get("filter_items") or []]
-                found = walk(it.get("filter_items"))
-                if found:
-                    return found
-            return None
-
-        return walk(f.get("filter_items")) or []
+        if f.get("name") == "location":
+            return walk(f.get("filter_items")) or []
     return []
 
 
-def search_all(kind: str, location: str, label: str, delay: float, log=print) -> list[dict]:
-    """Alle annonser i et område. Deler opp i underområder når søket har flere enn 50 sider."""
-    first = search_page(kind, location, 1)
-    if not first:
-        log(f"  ! ingen resultater for {label} ({location})")
-        return []
-    paging = first["metadata"].get("paging") or {}
-    last = int(paging.get("last") or 1)
-    if last >= MAX_PAGE:
-        subs = sub_locations(first, location)
-        if subs:
-            log(f"  {label}: {last}+ sider, deler i {len(subs)} underområder")
-            out = []
-            for value, name, hits in subs:
-                if hits:
-                    polite_sleep(delay)
-                    out += search_all(kind, value, name, delay, log)
-            return out
+def counts(results: dict) -> tuple[int, int]:
+    """(treff, grupper). Treff teller hver enhet i nybyggprosjekter; grupper er antall kort i søket."""
+    size = results["metadata"].get("result_size") or {}
+    match = int(size.get("match_count") or 0)
+    return match, int(size.get("group_count") or match)
+
+
+def search_all(location: str, delay: float = MIN_DELAY, first: dict | None = None) -> tuple[list[dict], int]:
+    """Alle kort i et område og antallet Finn selv oppgir."""
+    first = first or search_page(location, 1, delay)
+    last = int((first["metadata"].get("paging") or {}).get("last") or 1)
     docs = list(first.get("docs") or [])
     for p in range(2, min(last, MAX_PAGE) + 1):
-        polite_sleep(delay)
-        res = search_page(kind, location, p)
-        if not res:
-            break
-        docs += res.get("docs") or []
-    log(f"  {label}: {len(docs)} annonser ({last} sider)")
-    return docs
+        docs += search_page(location, p, delay).get("docs") or []
+    return docs, counts(first)[1]
 
 
-def ad_details(finnkode: str) -> dict | None:
-    html = get_html(f"{BASE}/realestate/homes/ad.html?finnkode={finnkode}")
-    if not html:
+def ad_page(finnkode: str, delay: float = MIN_DELAY) -> dict | None:
+    """objectData ({ad, meta, ...}) for en annonse, None når den ikke finnes lenger."""
+    html = get_html(f"{BASE}{AD_PATH}?finnkode={finnkode}", delay)
+    if html is None:
         return None
-    root = decode_stream(html)
     try:
-        return root["loaderData"]["routes/realestate/item/homes-ad"]["objectData"]["ad"]
-    except (KeyError, TypeError):
-        return None
+        obj = decode_stream(html)["loaderData"]["routes/realestate/item/homes-ad"]["objectData"]
+        obj["ad"]["price"]
+    except (KeyError, TypeError, IndexError, ValueError) as e:
+        raise FetchError("uventet innhold på annonsesiden") from e
+    return obj

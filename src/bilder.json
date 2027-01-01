@@ -1,0 +1,162 @@
+{
+  "forside1": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/Gamle_Stavanger_6_%2852606705790%29.jpg/1920px-Gamle_Stavanger_6_%2852606705790%29.jpg",
+    "w": 1920,
+    "h": 1277,
+    "alt": "Hvitt trehus med rosebusker i Gamle Stavanger",
+    "credit": "Maarten Heerlien from Voorschoten, The Netherlands",
+    "license": "CC BY 2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Gamle_Stavanger_6_(52606705790).jpg",
+    "fokus": "50% 45%"
+  },
+  "forside2": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/04/%C3%98vre_Holmegate%2C_Stavanger.jpg/1920px-%C3%98vre_Holmegate%2C_Stavanger.jpg",
+    "w": 1920,
+    "h": 1440,
+    "alt": "Fargerike trehus og brosteinsgate i Fargegata, Øvre Holmegate i Stavanger",
+    "credit": "Vogler",
+    "license": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:%C3%98vre_Holmegate,_Stavanger.jpg",
+    "fokus": "50% 40%"
+  },
+  "forside3": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/02/Skagenkaien_Stavanger_2.jpg/1920px-Skagenkaien_Stavanger_2.jpg",
+    "w": 1920,
+    "h": 1268,
+    "alt": "Seilskuter foran trehusene på Skagenkaien, med Valbergtårnet bak, i Vågen i Stavanger",
+    "credit": "kallerna",
+    "license": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Skagenkaien_Stavanger_2.jpg",
+    "fokus": "50% 55%"
+  },
+  "forside4": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b8/Solastranda_Stavanger_1.jpg/1920px-Solastranda_Stavanger_1.jpg",
+    "w": 1920,
+    "h": 1440,
+    "alt": "Sanddyner med marehalm og bølger på Solastranden",
+    "credit": "kallerna",
+    "license": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Solastranda_Stavanger_1.jpg",
+    "fokus": "50% 55%"
+  },
+  "forside5": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/89/Sunset_over_Sandnes_seen_from_the_Hana_viewpoint%2C_Sandnes%2C_Norway_julesvernex2-2.jpg/1920px-Sunset_over_Sandnes_seen_from_the_Hana_viewpoint%2C_Sandnes%2C_Norway_julesvernex2-2.jpg",
+    "w": 1920,
+    "h": 1142,
+    "alt": "Solnedgang over Sandnes og Gandsfjorden sett fra Hana",
+    "credit": "Jules Verne Times Two",
+    "license": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Sunset_over_Sandnes_seen_from_the_Hana_viewpoint,_Sandnes,_Norway_julesvernex2-2.jpg",
+    "fokus": "50% 50%"
+  },
+  "forside6": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/15/Tungenes_lighthouse_%283498895736%29.jpg/1920px-Tungenes_lighthouse_%283498895736%29.jpg",
+    "w": 1920,
+    "h": 1277,
+    "alt": "Tungenes fyr i Randaberg, hvit trebygning med rødt fyrtårn mot blå himmel",
+    "credit": "AnneCN from Bergen, Norway",
+    "license": "CC BY 2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Tungenes_lighthouse_(3498895736).jpg",
+    "fokus": "45% 55%"
+  },
+  "stavanger": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/59/DJI_0054-Pano-Edit.jpg/1920px-DJI_0054-Pano-Edit.jpg",
+    "w": 1920,
+    "h": 796,
+    "alt": "Stavanger sentrum og havna i skumringen, sett fra lufta",
+    "credit": "DennisAsbjornsen",
+    "license": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:DJI_0054-Pano-Edit.jpg",
+    "fokus": "65% 50%"
+  },
+  "sandnes": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/05/Boats_in_the_Sandnes_marina%2C_Sandnes%2C_Norway_julesvernex2.jpg/1920px-Boats_in_the_Sandnes_marina%2C_Sandnes%2C_Norway_julesvernex2.jpg",
+    "w": 1920,
+    "h": 1288,
+    "alt": "Småbåter i havna i Sandnes med speilblank sjø",
+    "credit": "Jules Verne Times Two",
+    "license": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Boats_in_the_Sandnes_marina,_Sandnes,_Norway_julesvernex2.jpg",
+    "fokus": "50% 55%"
+  },
+  "sola": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/60/Solastranda_Stavanger_2.jpg/1920px-Solastranda_Stavanger_2.jpg",
+    "w": 1920,
+    "h": 1440,
+    "alt": "Bekk som renner over den brede sandstranden på Sola",
+    "credit": "kallerna",
+    "license": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Solastranda_Stavanger_2.jpg",
+    "fokus": "50% 55%"
+  },
+  "randaberg": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/67/Tungenes_fyr1.jpg/1920px-Tungenes_fyr1.jpg",
+    "w": 1920,
+    "h": 1280,
+    "alt": "Ku foran Tungenes fyr i Randaberg",
+    "credit": "Falk Lademann",
+    "license": "CC BY 2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Tungenes_fyr1.jpg",
+    "fokus": "60% 50%"
+  },
+  "sentrum": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Breiavatnet_Stavanger.jpg/1920px-Breiavatnet_Stavanger.jpg",
+    "w": 1920,
+    "h": 1440,
+    "alt": "Breiavatnet med fontene og høyhus i Stavanger sentrum",
+    "credit": "kallerna",
+    "license": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Breiavatnet_Stavanger.jpg",
+    "fokus": "50% 50%"
+  },
+  "madla": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/66/Sverd_i_fjell.jpg/1920px-Sverd_i_fjell.jpg",
+    "w": 1920,
+    "h": 1364,
+    "alt": "De tre sverdene i Sverd i fjell ved Hafrsfjord på Madla",
+    "credit": "Mia1964",
+    "license": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Sverd_i_fjell.jpg",
+    "fokus": "50% 40%"
+  },
+  "hundvag": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/Hundv%C3%A5g_2019_01.jpg/1920px-Hundv%C3%A5g_2019_01.jpg",
+    "w": 1920,
+    "h": 1251,
+    "alt": "Hundvåg sett fra sjøen i solnedgang",
+    "credit": "Olaf Meister",
+    "license": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Hundv%C3%A5g_2019_01.jpg",
+    "fokus": "50% 45%"
+  },
+  "storhaug": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/ca/Storhaug.jpg/1920px-Storhaug.jpg",
+    "w": 1920,
+    "h": 1288,
+    "alt": "Storhaug i Stavanger sett fra lufta en vinterdag",
+    "credit": "Snorre E Johnsen",
+    "license": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Storhaug.jpg",
+    "fokus": "50% 55%"
+  },
+  "riska": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/83/Hommers%C3%A5kv%C3%A5gen_-_Sandnes%2C_Norway_2021-08-02.jpg/1920px-Hommers%C3%A5kv%C3%A5gen_-_Sandnes%2C_Norway_2021-08-02.jpg",
+    "w": 1920,
+    "h": 1080,
+    "alt": "Hommersåkvågen på Riska med seilbåter og sjøhus",
+    "credit": "Ryan Hodnett",
+    "license": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Hommers%C3%A5kv%C3%A5gen_-_Sandnes,_Norway_2021-08-02.jpg",
+    "fokus": "45% 50%"
+  },
+  "hana": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/89/Sunset_over_Sandnes_seen_from_the_Hana_viewpoint%2C_Sandnes%2C_Norway_julesvernex2-2.jpg/1920px-Sunset_over_Sandnes_seen_from_the_Hana_viewpoint%2C_Sandnes%2C_Norway_julesvernex2-2.jpg",
+    "w": 1920,
+    "h": 1142,
+    "alt": "Utsikt fra Hana over Sandnes og Gandsfjorden i solnedgang",
+    "credit": "Jules Verne Times Two",
+    "license": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Sunset_over_Sandnes_seen_from_the_Hana_viewpoint,_Sandnes,_Norway_julesvernex2-2.jpg",
+    "fokus": "50% 50%"
+  }
+}

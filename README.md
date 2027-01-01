@@ -1,54 +1,98 @@
-# Leilighetsscreener
+# Boligscreener Nord-Jæren
 
-Screener for boliger til salgs i **Oslo, Stavanger og Vestfold**. Den gir hver bolig rådet **Kjøp / Vurder / Ikke kjøp** ut fra hva du leter etter:
+Oversikt over boliger til salgs i Stavanger, Sandnes, Sola og Randaberg: https://ckoomen01.github.io/leilighetsscreener/
 
-- 🔨 **Oppussingsobjekt**: verdi etter oppussing minus totalpris, oppussing, bærekostnader og salgskostnader
-- 🔑 **Utleieobjekt**: estimert leie, netto yield og kontantstrøm med lån
-- 🏠 **Klar for innflytting**: pris mot nabolaget, standard, månedskostnad og lånesjekk
+- Alle boligtyper. Startfilteret er minst 50 m² og 1–2 soverom, og kan slås av.
+- Hver bolig merkes Billig, Normal eller Dyr ut fra kr/m² for sammenlignbare boliger: samme type og bydel, areal innenfor ±20 % og byggeår innenfor ±15 år. Grensene er 8 % under og over medianen. Med færre enn tre sammenlignbare settes ikke noe merke, og området utvides aldri.
+- Prishistorikk og avsluttede annonser, slik at du ser hva lignende boliger lå ute for.
+- Én samlet e-post per dag når det er noe å melde.
 
-Modusene kan kombineres, for eksempel utleie + oppussing, eller bo selv + leie ut en utleiedel.
+## Datakilder
 
-## Datakilder (alle gratis)
-
-| Kilde | Hva |
+| Kilde | Brukes til |
 |---|---|
-| Finn.no | Boliger til salgs (søkesider + detaljsider for nye annonser) og leieannonser (leieestimat) |
-| SSB 09895 | Gjennomsnittlig husleie per prissone og antall rom |
-| SSB 07221 | Prisindeks for brukte boliger |
-| SSB 06035 | Kvadratmeterpris per kommune |
-| SSB 10748 | Rente på nye boliglån |
+| Finn.no | Annonser til salgs og annonser som er avsluttet |
+| SSB | Kvadratmeterpris per kommune, prisindeks for brukte boliger, boliglånsrente |
 | Norges Bank | Styringsrenten |
 | OpenStreetMap | Kart |
 
-Finn.no har ingen gratis offisiell API. Annonsene hentes forsiktig, to ganger i døgnet med pauser, og kun til privat bruk.
+### Begrensninger
 
-## Slik fungerer det
+- Prisene er **prisantydninger, ikke salgspriser**. Salgspris vises bare når den faktisk er kjent.
+- Det mangler data for 2.–16. november 2026. Hullet vises som et hull, og ingenting er beregnet for dagene.
+- Sandnes, Sola og Randaberg er logget fra januar 2027. Stavanger har lengre historikk.
+- «Avsluttet» betyr at annonsen er borte uten at Finn oppgir at boligen er solgt.
 
-1. **GitHub Actions** (`.github/workflows/update.yml`) kjører `scripts/fetch_data.py` hver dag ca. kl. 06 og 17. Skriptet henter data, beregner sammenlignbare boliger (kr/m² for lignende boliger i nærheten) og leieestimat, og skriver `public/data/*.json`.
-2. `scripts/ai_brief.py` lager «Dagens AI-oppsummering» med Gemini (secret `GEMINI_API_KEY`).
-3. Tilstand som detaljcache og prishistorikk lagres i grenen `data`.
-4. Nettsiden (Vite + React + Tailwind) bygges og publiseres på GitHub Pages. Alle scorer beregnes i nettleseren, slik at dine forutsetninger slår inn med en gang.
+### Finns regler
 
-## AI-agenten
+Finns `robots.txt` tillater ikke systematisk automatisert bruk uten samtykke. Eieren kjører innhentingen på egen risiko og i lite omfang: én gang om dagen, minst 1,2 sekunder mellom hver forespørsel, og bare vanlige søkesider og annonsesider. Innhentingen stopper hvis Finn svarer med sperre (403 eller 429). Annonsetekster publiseres ikke.
 
-Agenten («AI-agent» øverst til høyre) bruker Google Gemini direkte fra nettleseren med funksjonskall. Den kan:
+## Den daglige kjøringen
 
-- søke i og sammenligne boliger
-- åpne en bolig og legge den til i favoritter
-- **endre filtre, modus og forutsetninger på siden**
-- hente markedsdata
-- søke på nettet og lese nettsider (for eksempel en Finn-annonse utenfor datasettet)
-- **starte en ny datainnhenting**. Det krever et GitHub-token under Innstillinger.
+`.github/workflows/update.yml` starter kl. 04.20 UTC (05.20 norsk vintertid, 06.20 sommertid). GitHub kan starte den noe senere.
 
-API-nøkkelen legges inn under ⚙️ Innstillinger og lagres bare i nettleseren. Den ligger aldri i koden.
+1. Loggen hentes fra grenen `data`. Hvis den ikke kan leses, eller loggen mangler, stopper kjøringen før innhenting.
+2. `scripts/fetch_data.py` henter annonser og markedsdata.
+3. Loggen lagres i grenen `data`. Den blir ikke overskrevet hvis den nye har færre boliger enn den gamle.
+4. `scripts/mail.py` sender e-post, og det som er sendt, lagres.
+5. Testene kjøres, og siden bygges og publiseres.
+
+Et nytt forsøk starter kl. 07.20 UTC. Det gjør ingenting hvis alle kommunene allerede er hentet den dagen. Ved push til `main` publiseres ny kode med lagrede data, uten innhenting fra Finn.
+
+Kjør manuelt: **Actions > Hent boligdata og publiser > Run workflow**.
+
+Loggen fra 2026 er bygget én gang fra gamle datasett med `scripts/backfill.py`, og må ligge i grenen `data` før første kjøring.
+
+## E-post
+
+E-posten inneholder nye boliger og prisnedsettelser i startfilteret, endringer i lagrede boliger, og beskjed når innhentingen feiler og når den virker igjen. Første kjøring lager bare et utgangspunkt og sender ingen boliger.
+
+Slik settes den opp:
+
+1. Gå til repoet på GitHub og velg **Settings > Secrets and variables > Actions**.
+2. Trykk **New repository secret** og legg inn disse tre, med samme verdier som i gymscreener-repoet:
+
+   | Navn | Verdi |
+   |---|---|
+   | `GMAIL_USER` | Gmail-adressen som sender |
+   | `GMAIL_APP_PASSWORD` | App-passordet for kontoen (16 tegn, ikke det vanlige passordet) |
+   | `ALERT_TO` | Adressen som skal få e-posten |
+
+   GitHub viser ikke verdien av en hemmelighet etter at den er lagret. Har du ikke app-passordet, lag et nytt på https://myaccount.google.com/apppasswords.
+3. Valgfritt: Legg inn `LAGREDE` for å få beskjed når lagrede boliger blir solgt eller endrer pris. Kopier listen fra «Lagret» på siden. Den må limes inn på nytt når du lagrer flere boliger.
+4. Test oppsettet: **Actions > Hent boligdata og publiser > Run workflow**, kryss av for test-e-post og start. Testen henter ikke nye data, og krever at den daglige kjøringen har gått minst én gang.
+
+Mangler en av de tre første, hoppes e-posten over, og resten kjører som vanlig. Lagrede boliger skrives aldri til loggen, og i grenen `data` ligger de bare som fingeravtrykk.
 
 ## Kjøre lokalt
 
 ```bash
 npm install
 pip install -r scripts/requirements.txt
-python scripts/fetch_data.py --out public/data --cache cache --max-pages 2 --max-details 20   # liten testhenting
+
+# Liten innhenting
+python scripts/fetch_data.py --out public/data --cache cache/state --max-details 20 --max-sold 20 --time-budget 5
+# Beregn på nytt uten å hente noe
+python scripts/fetch_data.py --out public/data --cache cache/state --offline
+
 npm run dev
+
+# Forhåndsvis e-posten uten å sende
+python scripts/mail.py --dry-run epost.html
+python scripts/mail.py --test --dry-run epost.html   # med eksempelboliger
+
+# Tester
+python -m unittest discover -s tests -p "test_*.py"
+npm test
 ```
 
-Tallene er estimater basert på prisantydninger og leieannonser. De er ikke takst eller finansiell rådgivning.
+## Mapper
+
+| Mappe | Innhold |
+|---|---|
+| `scripts/` | Innhenting, beregning og e-post (Python) |
+| `src/` | Nettsiden (React, Vite og Tailwind) |
+| `public/data/` | Datafilene siden leser. Lages av `fetch_data.py` og ligger ikke i `main` |
+| `cache/` | Lokal kopi av grenen `data`: `state/` (logg og tilstand) og `public/` (siste datasett) |
+| `tests/` | Tester |
+| `docs/` | Spesifikasjon og notater |
