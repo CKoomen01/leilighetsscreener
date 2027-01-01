@@ -106,7 +106,7 @@ npm test
 
 ### Felles liste
 
-Koden ligger i `deling/` (Cloudflare Worker med KV). Innholdet krypteres i nettleseren, og nøkkelen finnes bare i invitasjonslenken. Funksjonen er skjult til adressen er satt i `src/config.js`.
+Koden ligger i `deling/` (Cloudflare Worker med KV). Innholdet krypteres i nettleseren, og nøkkelen finnes bare i invitasjonslenken. Tjenesten er satt opp, og adressen står i `src/config.js`. Slik settes den opp på nytt:
 
 1. `npx wrangler kv namespace create LISTER`, og lim inn id-en i `deling/wrangler.toml`.
 2. `npx wrangler deploy` i `deling/`.
